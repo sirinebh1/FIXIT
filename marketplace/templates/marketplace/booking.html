@@ -1,0 +1,442 @@
+{% extends "marketplace/base.html" %}
+{% block title %}Réserver - {{ professional.name }} - Fix It{% endblock %}
+
+{% block extra_css %}
+<style>
+    .service-card.selected { border-color:#2563eb; background:#eff6ff; }
+    .time-slot.selected { background:#2563eb; color:white; border-color:#2563eb; }
+    .calendar-day.selected { background:#2563eb; color:white; border-radius:0.5rem; }
+    .calendar-day.disabled { color:#d1d5db; cursor:not-allowed; }
+    .calendar-day.today { font-weight:700; color:#2563eb; }
+    .fade-section { animation: fadeUp 0.3s ease; }
+    @keyframes fadeUp { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="bg-gray-50 min-h-screen pb-20">
+  <div class="max-w-3xl mx-auto px-4 py-8">
+
+    <a href="{% url 'professional_detail' professional.id %}" class="inline-flex items-center gap-2 text-sm text-gray-600 hover:text-blue-600 mb-6">
+      ← Retour au profil de {{ professional.name }}
+    </a>
+
+    <!-- Pro Card -->
+    <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-6 flex items-center gap-4">
+      {% if professional.profile_image %}
+        <img src="{{ professional.profile_image.url }}" class="w-16 h-16 rounded-full object-cover border-2 border-blue-100">
+      {% else %}
+        <div class="w-16 h-16 rounded-full bg-blue-100 flex items-center justify-center text-2xl">👤</div>
+      {% endif %}
+      <div>
+        <h1 class="text-xl font-bold text-gray-900">Réserver avec {{ professional.name }}</h1>
+        <p class="text-gray-500 text-sm">{{ professional.profession }} · 📍 {{ professional.location }}</p>
+        <p class="text-yellow-400 text-sm mt-1">★ {{ professional.rating|floatformat:1 }} <span class="text-gray-400 text-xs">({{ professional.review_count }} avis)</span></p>
+      </div>
+    </div>
+
+    <!-- Steps indicator -->
+    <div class="flex items-start mb-8">
+      <div class="flex flex-col items-center">
+        <div class="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold" id="circle-1">1</div>
+        <span class="text-xs mt-1 font-medium text-blue-600" id="label-1">Service</span>
+      </div>
+      <div class="flex-1 h-0.5 bg-gray-200 mt-4 mx-1" id="line-1"></div>
+      <div class="flex flex-col items-center">
+        <div class="w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold" id="circle-2">2</div>
+        <span class="text-xs mt-1 text-gray-400" id="label-2">Date & Heure</span>
+      </div>
+      <div class="flex-1 h-0.5 bg-gray-200 mt-4 mx-1" id="line-2"></div>
+      <div class="flex flex-col items-center">
+        <div class="w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold" id="circle-3">3</div>
+        <span class="text-xs mt-1 text-gray-400" id="label-3">Confirmation</span>
+      </div>
+    </div>
+
+    <!-- STEP 1 -->
+    <div id="step1" class="fade-section">
+      <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-4">
+        <h2 class="text-lg font-bold mb-4">Choisissez un service</h2>
+        <div class="space-y-3" id="serviceList">
+          {% if services %}
+            {% for service in services %}
+            <div class="service-card border-2 border-gray-200 rounded-xl p-4 cursor-pointer transition-all"
+                 onclick="selectService({{ service.id }},'{{ service.name }}',{{ service.price }},{{ service.duration_hours }})">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0" id="radio-{{ service.id }}"></div>
+                    <h3 class="font-semibold text-gray-900">{{ service.name }}</h3>
+                  </div>
+                  <p class="text-sm text-gray-500 mt-1 ml-6">{{ service.description }}</p>
+                  <p class="text-xs text-blue-600 mt-1 ml-6">⏱ {{ service.duration_hours }}h</p>
+                </div>
+                <p class="text-2xl font-bold text-blue-600 ml-4">{{ service.price }}DT</p>
+              </div>
+            </div>
+            {% endfor %}
+          {% else %}
+            <div class="service-card border-2 border-gray-200 rounded-xl p-4 cursor-pointer transition-all"
+                 onclick="selectService(1,'Consultation initiale',50,1)">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0" id="radio-1"></div>
+                    <h3 class="font-semibold">Consultation initiale</h3>
+                  </div>
+                  <p class="text-sm text-gray-500 mt-1 ml-6">Évaluation et devis sur place</p>
+                  <p class="text-xs text-blue-600 mt-1 ml-6">⏱ 1h</p>
+                </div>
+                <p class="text-2xl font-bold text-blue-600 ml-4">50DT</p>
+              </div>
+            </div>
+            <div class="service-card border-2 border-gray-200 rounded-xl p-4 cursor-pointer transition-all"
+                 onclick="selectService(2,'Intervention standard',120,3)">
+              <div class="flex justify-between items-start">
+                <div class="flex-1">
+                  <div class="flex items-center gap-2">
+                    <div class="w-4 h-4 rounded-full border-2 border-gray-300 flex-shrink-0" id="radio-2"></div>
+                    <h3 class="font-semibold">Intervention standard</h3>
+                  </div>
+                  <p class="text-sm text-gray-500 mt-1 ml-6">Travaux courants à domicile</p>
+                  <p class="text-xs text-blue-600 mt-1 ml-6">⏱ 3h</p>
+                </div>
+                <p class="text-2xl font-bold text-blue-600 ml-4">120DT</p>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+        <div class="mt-4">
+          <label class="block text-sm font-medium text-gray-700 mb-2">Note (optionnel)</label>
+          <textarea id="bookingNote" rows="3"
+            class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm resize-none"
+            placeholder="Décrivez brièvement votre besoin..."></textarea>
+        </div>
+      </div>
+      <button onclick="goToStep2()" id="step1Btn" disabled
+        class="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+        Choisir une date →
+      </button>
+    </div>
+
+    <!-- STEP 2 -->
+    <div id="step2" class="hidden fade-section">
+      <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-4">
+        <h2 class="text-lg font-bold mb-4">Choisissez une date et une heure</h2>
+        <div class="mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <button onclick="prevMonth()" class="p-1 hover:bg-gray-100 rounded-lg text-gray-600 text-lg">‹</button>
+            <h3 class="font-semibold text-gray-900" id="calendarTitle"></h3>
+            <button onclick="nextMonth()" class="p-1 hover:bg-gray-100 rounded-lg text-gray-600 text-lg">›</button>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center text-xs text-gray-400 mb-2">
+            <span>Lun</span><span>Mar</span><span>Mer</span><span>Jeu</span><span>Ven</span>
+            <span class="text-red-400">Sam</span><span class="text-red-400">Dim</span>
+          </div>
+          <div class="grid grid-cols-7 gap-1 text-center" id="calendarGrid"></div>
+          <!-- Legend -->
+          <div id="calendarLegend" class="hidden mt-3 flex items-center gap-4 text-xs text-gray-500">
+            <span class="flex items-center gap-1"><span class="w-2 h-2 bg-green-400 rounded-full inline-block"></span> Disponible</span>
+            <span class="flex items-center gap-1"><span class="w-2 h-2 bg-gray-200 rounded-full inline-block"></span> Non disponible</span>
+          </div>
+        </div>
+        <div id="timeSlotsSection" class="hidden">
+          <h3 class="text-sm font-semibold text-gray-700 mb-3">
+            Créneaux pour le <span id="selectedDateLabel" class="text-blue-600"></span>
+          </h3>
+          <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" id="timeSlots"></div>
+        </div>
+      </div>
+      <div class="flex gap-3">
+        <button onclick="goToStep1()" class="flex-1 py-3 border border-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-50">← Retour</button>
+        <button onclick="goToStep3()" id="step2Btn" disabled
+          class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed">
+          Confirmer →
+        </button>
+      </div>
+    </div>
+
+    <!-- STEP 3 -->
+    <div id="step3" class="hidden fade-section">
+      <div class="bg-white rounded-2xl border border-gray-200 p-6 mb-4">
+        <h2 class="text-lg font-bold mb-6">Récapitulatif</h2>
+        <div class="space-y-3">
+          <div class="flex justify-between py-3 border-b border-gray-100 text-sm">
+            <span class="text-gray-500">Professionnel</span>
+            <span class="font-semibold">{{ professional.name }}</span>
+          </div>
+          <div class="flex justify-between py-3 border-b border-gray-100 text-sm">
+            <span class="text-gray-500">Service</span>
+            <span class="font-semibold" id="summaryService">—</span>
+          </div>
+          <div class="flex justify-between py-3 border-b border-gray-100 text-sm">
+            <span class="text-gray-500">Date</span>
+            <span class="font-semibold" id="summaryDate">—</span>
+          </div>
+          <div class="flex justify-between py-3 border-b border-gray-100 text-sm">
+            <span class="text-gray-500">Heure</span>
+            <span class="font-semibold" id="summaryTime">—</span>
+          </div>
+          <div class="flex justify-between py-3 border-b border-gray-100 text-sm">
+            <span class="text-gray-500">Durée</span>
+            <span class="font-semibold" id="summaryDuration">—</span>
+          </div>
+          <div class="flex justify-between py-3 text-base">
+            <span class="font-semibold text-gray-700">Total</span>
+            <span class="text-2xl font-bold text-blue-600" id="summaryPrice">—</span>
+          </div>
+        </div>
+        <div id="summaryNoteBox" class="hidden mt-4 bg-gray-50 rounded-lg p-3">
+          <p class="text-xs text-gray-500 mb-1">Votre note :</p>
+          <p class="text-sm text-gray-700" id="summaryNote"></p>
+        </div>
+        <div class="mt-6">
+          <h3 class="text-sm font-semibold text-gray-700 mb-3">Méthode de paiement</h3>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="pay-label border-2 border-blue-600 bg-blue-50 rounded-lg p-3 cursor-pointer text-center">
+              <input type="radio" name="payment" value="card" checked class="hidden" onchange="selectPayment(this)">
+              <span class="text-xl">💳</span>
+              <p class="text-xs font-medium mt-1 text-blue-700">Carte</p>
+            </label>
+            <label class="pay-label border-2 border-gray-200 rounded-lg p-3 cursor-pointer text-center">
+              <input type="radio" name="payment" value="cash" class="hidden" onchange="selectPayment(this)">
+              <span class="text-xl">💵</span>
+              <p class="text-xs font-medium mt-1 text-gray-600">Espèces</p>
+            </label>
+            <label class="pay-label border-2 border-gray-200 rounded-lg p-3 cursor-pointer text-center">
+              <input type="radio" name="payment" value="transfer" class="hidden" onchange="selectPayment(this)">
+              <span class="text-xl">🏦</span>
+              <p class="text-xs font-medium mt-1 text-gray-600">Virement</p>
+            </label>
+          </div>
+        </div>
+        <p class="text-xs text-gray-400 mt-4 text-center">🔒 Paiement sécurisé · Annulation gratuite 24h avant</p>
+      </div>
+
+      <form method="POST" action="{% url 'booking_create' professional.id %}">
+        {% csrf_token %}
+        <input type="hidden" name="service_id" id="formServiceId">
+        <input type="hidden" name="date" id="formDate">
+        <input type="hidden" name="time" id="formTime">
+        <input type="hidden" name="note" id="formNote">
+        <input type="hidden" name="payment_method" id="formPayment" value="card">
+        <div class="flex gap-3">
+          <button type="button" onclick="goToStep2()" class="flex-1 py-3 border border-gray-200 text-gray-700 rounded-xl font-semibold hover:bg-gray-50">← Retour</button>
+          <button type="submit" class="flex-1 py-3 bg-blue-600 text-white rounded-xl font-bold hover:bg-blue-700 shadow-lg shadow-blue-200">
+            ✓ Confirmer la réservation
+          </button>
+        </div>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ── Availability data from Django ──────────────────────────────────────────
+// avail[dayIndex] = [{start:'09:00', end:'18:00'}, ...]  (0=Mon … 6=Sun)
+const AVAIL = {{ availability_json|safe }};
+
+// Returns true if the given JS Date has at least one availability slot
+function dayHasAvailability(date) {
+    // JS getDay(): 0=Sun,1=Mon...6=Sat  →  convert to 0=Mon...6=Sun
+    const jsDay = date.getDay();
+    const modelDay = jsDay === 0 ? 6 : jsDay - 1;
+    return AVAIL[String(modelDay)] && AVAIL[String(modelDay)].length > 0;
+}
+
+// Generate 30-min slots within all availability windows for a given date
+function getSlotsForDate(date) {
+    const jsDay = date.getDay();
+    const modelDay = jsDay === 0 ? 6 : jsDay - 1;
+    const windows = AVAIL[String(modelDay)] || [];
+    const slots = [];
+    windows.forEach(w => {
+        const [sh, sm] = w.start.split(':').map(Number);
+        const [eh, em] = w.end.split(':').map(Number);
+        let cur = sh * 60 + sm;
+        const end = eh * 60 + em;
+        while (cur + 30 <= end) {
+            const hh = String(Math.floor(cur / 60)).padStart(2, '0');
+            const mm = String(cur % 60).padStart(2, '0');
+            slots.push(`${hh}:${mm}`);
+            cur += 30;
+        }
+    });
+    return slots;
+}
+
+// ── State ──────────────────────────────────────────────────────────────────
+let selectedService = null;
+let selectedDate    = null;
+let selectedTime    = null;
+let currentMonth    = new Date().getMonth();
+let currentYear     = new Date().getFullYear();
+const MONTHS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+const DAYS   = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+
+// ── Service selection ──────────────────────────────────────────────────────
+function selectService(id, name, price, duration) {
+    selectedService = {id, name, price, duration};
+    document.querySelectorAll('.service-card').forEach(c => c.classList.remove('selected'));
+    event.currentTarget.classList.add('selected');
+    document.getElementById('step1Btn').disabled = false;
+}
+
+// ── Payment selection ──────────────────────────────────────────────────────
+function selectPayment(radio) {
+    document.querySelectorAll('.pay-label').forEach(l => {
+        l.classList.remove('border-blue-600','bg-blue-50');
+        l.classList.add('border-gray-200');
+        l.querySelector('p').className = 'text-xs font-medium mt-1 text-gray-600';
+    });
+    const lbl = radio.closest('label');
+    lbl.classList.add('border-blue-600','bg-blue-50');
+    lbl.classList.remove('border-gray-200');
+    lbl.querySelector('p').className = 'text-xs font-medium mt-1 text-blue-700';
+    document.getElementById('formPayment').value = radio.value;
+}
+
+// ── Calendar ───────────────────────────────────────────────────────────────
+function renderCalendar() {
+    document.getElementById('calendarTitle').textContent = MONTHS[currentMonth] + ' ' + currentYear;
+    const grid  = document.getElementById('calendarGrid');
+    const today = new Date();
+    const hasAnyAvail = Object.keys(AVAIL).length > 0;
+    grid.innerHTML = '';
+
+    let startDow = new Date(currentYear, currentMonth, 1).getDay();
+    startDow = startDow === 0 ? 6 : startDow - 1;
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+    for (let i = 0; i < startDow; i++) grid.innerHTML += '<div></div>';
+
+    for (let d = 1; d <= daysInMonth; d++) {
+        const date    = new Date(currentYear, currentMonth, d);
+        const isPast  = date < new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        // Unavailable if professional has no slot for this weekday
+        const isUnavail = hasAnyAvail && !dayHasAvailability(date);
+        const isToday = date.toDateString() === today.toDateString();
+        const ds      = `${currentYear}-${String(currentMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        const isSel   = selectedDate === ds;
+        const blocked = isPast || isUnavail;
+
+        let cls = 'calendar-day p-2 text-sm rounded-lg transition-all relative ';
+        if (blocked) {
+            cls += 'disabled text-gray-300 cursor-not-allowed ';
+        } else if (isSel) {
+            cls += 'selected cursor-pointer ';
+        } else {
+            cls += 'text-gray-700 cursor-pointer hover:bg-blue-50 hover:text-blue-700 ';
+        }
+        if (isToday && !isSel && !blocked) cls += 'today ';
+
+        // Tooltip for unavailable future days
+        const title = isUnavail && !isPast ? 'title="Non disponible"' : '';
+        const onclick = blocked ? '' : `onclick="selectDate('${ds}','${d} ${MONTHS[currentMonth]}')"`;
+
+        // Show a dot indicator for available days
+        const dot = (!blocked && hasAnyAvail)
+            ? '<span class="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-green-400 rounded-full"></span>'
+            : '';
+
+        grid.innerHTML += `<div class="${cls}" ${onclick} ${title}>${d}${dot}</div>`;
+    }
+
+    // Show legend if there are availabilities defined
+    const legend = document.getElementById('calendarLegend');
+    if (legend) {
+        legend.classList.toggle('hidden', !hasAnyAvail);
+    }
+}
+
+function prevMonth() { currentMonth--; if(currentMonth<0){currentMonth=11;currentYear--;} renderCalendar(); }
+function nextMonth() { currentMonth++; if(currentMonth>11){currentMonth=0;currentYear++;} renderCalendar(); }
+
+function selectDate(ds, label) {
+    selectedDate = ds;
+    selectedTime = null;
+    document.getElementById('step2Btn').disabled = true;
+    renderCalendar();
+    showSlots(ds, label);
+}
+
+// ── Time slots ─────────────────────────────────────────────────────────────
+function showSlots(ds, label) {
+    const date  = new Date(ds);
+    const slots = getSlotsForDate(date);
+    document.getElementById('selectedDateLabel').textContent = label;
+    const c = document.getElementById('timeSlots');
+    c.innerHTML = '';
+
+    if (slots.length === 0) {
+        c.innerHTML = '<p class="col-span-4 text-sm text-gray-400 text-center py-4">Aucun créneau disponible pour ce jour.</p>';
+    } else {
+        slots.forEach(s => {
+            const isSel = selectedTime === s;
+            let cls = 'border-2 rounded-xl py-2.5 text-sm font-medium text-center transition-all cursor-pointer ';
+            cls += isSel ? 'time-slot selected' : 'time-slot border-gray-200 text-gray-700 hover:border-blue-400';
+            c.innerHTML += `<div class="${cls}" onclick="selectTime('${s}')">${s}</div>`;
+        });
+    }
+    document.getElementById('timeSlotsSection').classList.remove('hidden');
+}
+
+function selectTime(t) {
+    selectedTime = t;
+    document.getElementById('step2Btn').disabled = false;
+    if (selectedDate) {
+        const d = new Date(selectedDate);
+        showSlots(selectedDate, `${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    }
+}
+
+// ── Step navigation ────────────────────────────────────────────────────────
+function setStep(n) {
+    [1,2,3].forEach(i => {
+        document.getElementById(`step${i}`).classList.add('hidden');
+        const c = document.getElementById(`circle-${i}`);
+        const l = document.getElementById(`label-${i}`);
+        if (i < n) {
+            c.className = 'w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold';
+            c.textContent = '✓';
+            l.className = 'text-xs mt-1 font-medium text-blue-600';
+        } else if (i === n) {
+            c.className = 'w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center text-sm font-bold';
+            c.textContent = i;
+            l.className = 'text-xs mt-1 font-medium text-blue-600';
+        } else {
+            c.className = 'w-8 h-8 rounded-full bg-gray-200 text-gray-500 flex items-center justify-center text-sm font-bold';
+            c.textContent = i;
+            l.className = 'text-xs mt-1 text-gray-400';
+        }
+    });
+    document.getElementById(`step${n}`).classList.remove('hidden');
+    window.scrollTo({top:0, behavior:'smooth'});
+}
+
+function goToStep1() { setStep(1); }
+function goToStep2() { if (!selectedService) return; setStep(2); renderCalendar(); }
+function goToStep3() {
+    if (!selectedDate || !selectedTime || !selectedService) return;
+    document.getElementById('summaryService').textContent  = selectedService.name;
+    const d = new Date(selectedDate);
+    document.getElementById('summaryDate').textContent     = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`;
+    document.getElementById('summaryTime').textContent     = selectedTime;
+    document.getElementById('summaryDuration').textContent = `${selectedService.duration}h`;
+    document.getElementById('summaryPrice').textContent    = `${selectedService.price} DT`;
+    const note = document.getElementById('bookingNote').value;
+    if (note.trim()) {
+        document.getElementById('summaryNoteBox').classList.remove('hidden');
+        document.getElementById('summaryNote').textContent = note;
+    }
+    document.getElementById('formServiceId').value = selectedService.id;
+    document.getElementById('formDate').value      = selectedDate;
+    document.getElementById('formTime').value      = selectedTime;
+    document.getElementById('formNote').value      = note;
+    setStep(3);
+}
+
+renderCalendar();
+</script>
+{% endblock %}

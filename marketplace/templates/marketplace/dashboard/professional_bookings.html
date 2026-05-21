@@ -1,0 +1,123 @@
+{% extends "marketplace/base.html" %}
+{% block title %}Mes demandes - Fix It{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dash-sidebar-link { border-radius:.5rem; transition:background .1s; display:flex; align-items:center; gap:.75rem; padding:.625rem .75rem; font-size:.875rem; font-weight:500; color:#374151; }
+  .dash-sidebar-link:hover { background:#EFF6FF; color:#2563EB; }
+  .dash-sidebar-link.active { background:#EFF6FF; color:#2563EB; font-weight:600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-gray-50">
+
+  <!-- Sidebar -->
+  <aside class="hidden lg:flex flex-col w-60 bg-white border-r border-gray-200 fixed left-0 top-16 h-[calc(100vh-4rem)] z-30">
+    <div class="p-5 border-b border-gray-100">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Espace Artisant</p>
+      <p class="font-semibold text-gray-800 truncate">{{ professional.name }}</p>
+      <p class="text-xs text-gray-500 truncate">{{ professional.profession }}</p>
+    </div>
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <a href="{% url 'professional_dashboard' %}" class="dash-sidebar-link">🏠 <span>Dashboard</span></a>
+      <a href="{% url 'professional_bookings' %}" class="dash-sidebar-link active">📅 <span>Réservations</span></a>
+      <a href="{% url 'conversations' %}" class="dash-sidebar-link">💬 <span>Messages</span></a>
+      <a href="{% url 'manage_availability' %}" class="dash-sidebar-link">🕐 <span>Disponibilités</span></a>
+      <a href="{% url 'manage_services' %}" class="dash-sidebar-link">🔧 <span>Mes services</span></a>
+      <a href="{% url 'professional_subscription' %}" class="dash-sidebar-link">💳 <span>Abonnement</span></a>
+      <a href="{% url 'professional_detail' professional.id %}" class="dash-sidebar-link">👁 <span>Mon profil public</span></a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 lg:ml-60 p-6">
+    <div class="max-w-4xl mx-auto">
+
+      <h1 class="text-2xl font-bold text-gray-900 mb-6">Mes demandes</h1>
+
+      <!-- Filtres -->
+      <div class="flex gap-2 mb-6 flex-wrap">
+        <a href="{% url 'professional_bookings' %}"
+           class="px-4 py-2 rounded-lg text-sm font-medium {% if current_status == 'all' %}bg-blue-600 text-white{% else %}bg-white border border-gray-200 text-gray-700 hover:bg-gray-50{% endif %}">
+          Toutes
+        </a>
+        <a href="{% url 'professional_bookings' %}?status=pending"
+           class="px-4 py-2 rounded-lg text-sm font-medium {% if current_status == 'pending' %}bg-yellow-500 text-white{% else %}bg-white border border-gray-200 text-gray-700 hover:bg-gray-50{% endif %}">
+          En attente
+        </a>
+        <a href="{% url 'professional_bookings' %}?status=confirmed"
+           class="px-4 py-2 rounded-lg text-sm font-medium {% if current_status == 'confirmed' %}bg-green-600 text-white{% else %}bg-white border border-gray-200 text-gray-700 hover:bg-gray-50{% endif %}">
+          Confirmées
+        </a>
+        <a href="{% url 'professional_bookings' %}?status=completed"
+           class="px-4 py-2 rounded-lg text-sm font-medium {% if current_status == 'completed' %}bg-blue-600 text-white{% else %}bg-white border border-gray-200 text-gray-700 hover:bg-gray-50{% endif %}">
+          Complétées
+        </a>
+      </div>
+
+      <!-- Liste -->
+      {% if bookings %}
+      <div class="space-y-4">
+        {% for booking in bookings %}
+        <div class="bg-white rounded-xl border border-gray-200 p-6">
+          <div class="flex items-start justify-between mb-4">
+            <div>
+              <h3 class="font-bold text-lg text-gray-900">{{ booking.client.get_full_name }}</h3>
+              <p class="text-sm text-gray-600">{{ booking.title }}</p>
+            </div>
+            <span class="px-3 py-1 rounded-full text-xs font-medium
+              {% if booking.status == 'pending' %}bg-yellow-100 text-yellow-700
+              {% elif booking.status == 'confirmed' %}bg-green-100 text-green-700
+              {% elif booking.status == 'completed' %}bg-blue-100 text-blue-700
+              {% else %}bg-red-100 text-red-700{% endif %}">
+              {{ booking.get_status_display }}
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4 text-sm text-gray-600">
+            <div>📅 {{ booking.scheduled_date|date:"d/m/Y" }}</div>
+            <div>⏰ {{ booking.scheduled_date|time:"H:i" }}</div>
+            {% if booking.service %}<div>🔧 {{ booking.service.name }}</div>{% endif %}
+            {% if booking.total_price %}<div>💰 {{ booking.total_price }}DT</div>{% endif %}
+          </div>
+
+          {% if booking.description %}
+          <p class="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg mb-4">{{ booking.description }}</p>
+          {% endif %}
+
+          <div class="flex gap-2 flex-wrap">
+            {% if booking.status == 'pending' %}
+            <form method="POST" action="{% url 'approve_booking' booking.id %}">
+              {% csrf_token %}<input type="hidden" name="action" value="confirm">
+              <button class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 text-sm font-medium">✓ Confirmer</button>
+            </form>
+            <form method="POST" action="{% url 'approve_booking' booking.id %}">
+              {% csrf_token %}<input type="hidden" name="action" value="reject">
+              <button class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 text-sm font-medium">✕ Rejeter</button>
+            </form>
+            {% elif booking.status == 'confirmed' %}
+            <form method="POST" action="{% url 'approve_booking' booking.id %}">
+              {% csrf_token %}<input type="hidden" name="action" value="complete">
+              <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">✓ Marquer comme complétée</button>
+            </form>
+            {% endif %}
+            <a href="{% url 'chat' booking.client.id %}"
+               class="px-4 py-2 border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 text-sm font-medium">
+              💬 Message
+            </a>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="bg-white rounded-xl border border-gray-200 p-12 text-center">
+        <div class="text-5xl mb-4">📅</div>
+        <p class="text-gray-500 text-lg">Aucune demande trouvée</p>
+      </div>
+      {% endif %}
+
+    </div>
+  </main>
+</div>
+{% endblock %}

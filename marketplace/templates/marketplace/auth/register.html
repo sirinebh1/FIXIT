@@ -1,0 +1,169 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}S'inscrire - Fix It{% endblock %}
+
+{% block content %}
+<div class="min-h-[calc(100vh-4rem)] flex items-center justify-center py-12 px-4 bg-gray-50">
+    <div class="w-full max-w-md">
+        <div class="bg-white rounded-2xl shadow-lg p-8">
+            <h1 class="text-3xl font-bold text-center mb-2">Fix It</h1>
+            <p class="text-center text-gray-600 mb-8">Créez votre compte</p>
+
+            <!-- Tabs: Client / Professionnel -->
+            <div class="flex gap-4 mb-6">
+                <button id="clientTab" onclick="switchTab('client')" class="flex-1 py-2 px-4 bg-blue-600 text-white rounded-lg font-medium">
+                    Client
+                </button>
+                <button id="proTab" onclick="switchTab('pro')" class="flex-1 py-2 px-4 bg-gray-200 text-gray-700 rounded-lg font-medium">
+                    Professionnel
+                </button>
+            </div>
+
+            <!-- CLIENT FORM -->
+            <div id="clientForm" class="block">
+                <form method="POST" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_type" value="client">
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Prénom</label>
+                        <input type="text" name="first_name" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Votre prénom">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nom</label>
+                        <input type="text" name="last_name" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Votre nom">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" name="email" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="votre@email.com">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nom d'utilisateur</label>
+                        <input type="text" name="username" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="username">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mot de passe</label>
+                        <input type="password" name="password1" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••••">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Confirmer le mot de passe</label>
+                        <input type="password" name="password2" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="••••••••">
+                    </div>
+                    
+                    <button type="submit" class="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        S'inscrire
+                    </button>
+                </form>
+            </div>
+
+            <!-- PROFESSIONNEL FORM -->
+            <div id="proForm" class="hidden">
+                <form method="POST" enctype="multipart/form-data" class="space-y-4">
+                    {% csrf_token %}
+                    <input type="hidden" name="user_type" value="professional">
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Prénom</label>
+                        <input type="text" name="first_name" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nom</label>
+                        <input type="text" name="last_name" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                        <input type="email" name="email" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nom d'utilisateur</label>
+                        <input type="text" name="username" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Catégorie</label>
+                        <select name="category" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="">-- Sélectionner --</option>
+                            {% for category in categories %}
+                                <option value="{{ category.id }}">{{ category.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Localisation</label>
+                        <input type="text" name="location" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Votre ville">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">À propos</label>
+                        <textarea name="bio" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Décrivez votre expérience..." rows="3"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Téléphone</label>
+                        <input type="text" name="phone" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="+212612345678">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Photo de profil</label>
+                        <input type="file" name="profile_image" accept="image/*" class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <p class="text-xs text-gray-400 mt-1">Format: JPG, PNG, GIF (max 5MB)</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mot de passe</label>
+                        <input type="password" name="password1" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Confirmer le mot de passe</label>
+                        <input type="password" name="password2" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    
+                    <button type="submit" class="w-full px-4 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                        S'inscrire
+                    </button>
+                </form>
+            </div>
+
+            <!-- Sign In Link -->
+            <div class="mt-6 text-center">
+                <p class="text-gray-600 text-sm">
+                    Vous avez déjà un compte ?
+                    <a href="{% url 'login' %}" class="text-blue-600 hover:text-blue-700 font-medium">
+                        Se connecter
+                    </a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function switchTab(tab) {
+    if (tab === 'client') {
+        document.getElementById('clientForm').classList.remove('hidden');
+        document.getElementById('proForm').classList.add('hidden');
+        document.getElementById('clientTab').classList.add('bg-blue-600', 'text-white');
+        document.getElementById('clientTab').classList.remove('bg-gray-200', 'text-gray-700');
+        document.getElementById('proTab').classList.add('bg-gray-200', 'text-gray-700');
+        document.getElementById('proTab').classList.remove('bg-blue-600', 'text-white');
+    } else {
+        document.getElementById('clientForm').classList.add('hidden');
+        document.getElementById('proForm').classList.remove('hidden');
+        document.getElementById('proTab').classList.add('bg-blue-600', 'text-white');
+        document.getElementById('proTab').classList.remove('bg-gray-200', 'text-gray-700');
+        document.getElementById('clientTab').classList.add('bg-gray-200', 'text-gray-700');
+        document.getElementById('clientTab').classList.remove('bg-blue-600', 'text-white');
+    }
+}
+</script>
+{% endblock %}

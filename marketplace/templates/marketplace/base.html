@@ -1,0 +1,272 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Fix It - Marketplace de Services{% endblock %}</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+        #userMenu { display:none; }
+        #userMenu.open { display:block; }
+        #mobileMenu { display:none; }
+        #mobileMenu.open { display:block; }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<script>
+    function updateNotificationBadge() {
+        fetch('{% url "get_unread_count" %}')
+            .then(response => response.json())
+            .then(data => {
+                const badge = document.getElementById('notifBadge');
+                if (data.unread_count > 0) {
+                    badge.textContent = data.unread_count > 9 ? '9+' : data.unread_count;
+                    badge.classList.remove('hidden');
+                } else {
+                    badge.classList.add('hidden');
+                }
+            })
+            .catch(err => console.log('Erreur:', err));
+    }
+
+    updateNotificationBadge();
+    setInterval(updateNotificationBadge, 10000);
+</script>
+<body class="bg-gray-50">
+
+<!-- ══════════════════════════════════════════════════════════
+     NAVBAR
+══════════════════════════════════════════════════════════ -->
+{% if not hide_navbar %}
+<nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-between items-center h-16">
+
+            <!-- Logo + liens desktop -->
+            <div class="flex items-center gap-8">
+                <a href="{% url 'home' %}" class="text-2xl font-bold text-blue-600">Fix It</a>
+{% if not user.is_authenticated or not user.is_staff and not user.professional %}
+                <div class="hidden md:flex items-center gap-6">
+                    <a href="{% url 'home' %}" class="text-gray-700 hover:text-blue-600 text-sm font-medium">Accueil</a>
+                    <a href="{% url 'professionals_list' %}" class="text-gray-700 hover:text-blue-600 text-sm font-medium">Professionnels</a>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Partie droite -->
+            <div class="flex items-center gap-3">
+
+                {% if user.is_authenticated %}
+
+                    <!-- Conversations -->
+                    <a href="{% url 'conversations' %}" class="hidden sm:flex items-center gap-1 text-gray-600 hover:text-blue-600 text-sm font-medium">
+                        💬 Messages
+                    </a>
+
+                    <!-- Menu utilisateur -->
+                    <div class="relative">
+                        <button id="userBtn" onclick="toggleUserMenu()"
+                            class="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-gray-100 text-sm font-medium text-gray-700 border border-gray-200">
+                            <span class="w-7 h-7 rounded-full bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
+                                {{ user.first_name|slice:":1"|upper|default:user.username|slice:":1"|upper }}
+                            </span>
+                            <span class="hidden sm:inline max-w-[120px] truncate">{{ user.get_full_name|default:user.username }}</span>
+                            <svg class="w-4 h-4 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                        </button>
+
+                        <!-- Dropdown -->
+                        <div id="userMenu" class="absolute right-0 mt-2 w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50">
+
+                            <div class="px-4 py-2 border-b border-gray-100 mb-1">
+                                <p class="text-xs text-gray-500">Connecté en tant que</p>
+                                <p class="text-sm font-semibold text-gray-800 truncate">{{ user.get_full_name|default:user.username }}</p>
+                            </div>
+
+                            {% if user.is_staff %}
+                            <!-- Admin -->
+                            <a href="{% url 'admin_dashboard' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-purple-700 hover:bg-purple-50 font-medium">
+                                👨‍⚖️ Admin Dashboard
+                            </a>
+                            <div class="border-t border-gray-100 my-1"></div>
+                            {% endif %}
+
+                            {% if user.professional %}
+                            <!-- Professionnel -->
+                            <a href="{% url 'professional_dashboard' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">
+                                🏠 Mon Dashboard
+                            </a>
+                            <a href="{% url 'professional_bookings' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">
+                                📅 Réservations
+                            </a>
+                            <a href="{% url 'manage_services' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">
+                                🔧 Mes services
+                            </a>
+                            <a href="{% url 'manage_availability' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">
+                                🕐 Disponibilités
+                            </a>
+                            {% else %}
+                            <!-- Client -->
+                            <a href="{% url 'my_bookings' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">
+                                📅 Mes réservations
+                            </a>
+                            {% endif %}
+
+                            <a href="{% url 'conversations' %}" class="flex items-center gap-2 px-4 py-2 text-sm text-gray-700 hover:bg-blue-50">
+                                💬 Messages
+                            </a>
+
+                            <div class="border-t border-gray-100 my-1"></div>
+
+                            <!-- Déconnexion — form POST pour sécurité CSRF -->
+                            <form method="POST" action="{% url 'logout' %}">
+                                {% csrf_token %}
+                                <button type="submit"
+                                    class="w-full flex items-center gap-2 px-4 py-2 text-sm text-red-600 hover:bg-red-50 text-left">
+                                    🚪 Déconnexion
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                {% else %}
+                    <!-- Non connecté -->
+                    <a href="{% url 'login' %}" class="text-gray-700 hover:text-blue-600 text-sm font-medium">Connexion</a>
+                    <a href="{% url 'register' %}" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 text-sm font-medium">
+                        S'inscrire
+                    </a>
+                {% endif %}
+
+                <!-- Bouton mobile hamburger -->
+                <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg hover:bg-gray-100 text-gray-600">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Menu mobile -->
+        <div id="mobileMenu" class="md:hidden border-t border-gray-100 py-3 space-y-1">
+{% if not user.is_authenticated or not user.is_staff and not user.professional %}
+            <a href="{% url 'home' %}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-blue-50">🏠 Accueil</a>
+            <a href="{% url 'professionals_list' %}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-blue-50">👷 Professionnels</a>
+            {% endif %}
+            {% if user.is_authenticated %}
+                <a href="{% url 'conversations' %}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-blue-50">💬 Messages</a>
+                {% if user.professional %}
+                    <a href="{% url 'professional_dashboard' %}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-blue-50">📊 Mon Dashboard</a>
+                    <a href="{% url 'manage_services' %}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-blue-50">🔧 Mes services</a>
+                {% else %}
+                    <a href="{% url 'my_bookings' %}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-blue-50">📅 Mes réservations</a>
+                {% endif %}
+                {% if user.is_staff %}
+                    <a href="{% url 'admin_dashboard' %}" class="block px-3 py-2 rounded-lg text-sm text-purple-700 hover:bg-purple-50">👨‍⚖️ Admin</a>
+                {% endif %}
+                <form method="POST" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="w-full text-left px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50">🚪 Déconnexion</button>
+                </form>
+            {% else %}
+                <a href="{% url 'login' %}" class="block px-3 py-2 rounded-lg text-sm text-gray-700 hover:bg-blue-50">Connexion</a>
+                <a href="{% url 'register' %}" class="block px-3 py-2 rounded-lg text-sm text-blue-600 font-medium hover:bg-blue-50">S'inscrire</a>
+            {% endif %}
+        </div>
+    </div>
+</nav>
+{% endif %}
+<!-- ══════════════════════════════════════════════════════════
+     MESSAGES DJANGO
+══════════════════════════════════════════════════════════ -->
+{% if messages %}
+<div class="max-w-7xl mx-auto mt-4 px-4 space-y-2">
+    {% for message in messages %}
+    <div class="flex items-center justify-between p-4 rounded-xl
+        {% if message.tags == 'error' %}bg-red-50 text-red-800 border border-red-200
+        {% elif message.tags == 'warning' %}bg-yellow-50 text-yellow-800 border border-yellow-200
+        {% elif message.tags == 'success' %}bg-green-50 text-green-800 border border-green-200
+        {% else %}bg-blue-50 text-blue-800 border border-blue-200{% endif %}">
+        <span class="text-sm">{{ message }}</span>
+        <button onclick="this.parentElement.remove()" class="text-current opacity-50 hover:opacity-100 ml-4 text-lg leading-none">&times;</button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- ══════════════════════════════════════════════════════════
+     CONTENU PRINCIPAL
+══════════════════════════════════════════════════════════ -->
+<main class="fade-in min-h-[calc(100vh-4rem)]">
+    {% block content %}{% endblock %}
+</main>
+
+<!-- ══════════════════════════════════════════════════════════
+     FOOTER
+══════════════════════════════════════════════════════════ -->
+<footer class="bg-gray-900 text-gray-300 mt-16 relative z-10">
+    <div class="max-w-7xl mx-auto px-4 py-12">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
+            <div>
+                <h3 class="text-white font-bold mb-4">Fix It</h3>
+                <p class="text-sm text-gray-400">Connectez-vous avec des professionnels qualifiés pour tous vos projets.</p>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4">Plateforme</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="{% url 'home' %}" class="hover:text-white">Accueil</a></li>
+                    <li><a href="{% url 'professionals_list' %}" class="hover:text-white">Professionnels</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4">Légal</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="#" class="hover:text-white">Conditions</a></li>
+                    <li><a href="#" class="hover:text-white">Confidentialité</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white font-semibold mb-4">Contact</h4>
+                <ul class="space-y-2 text-sm">
+                    <li><a href="mailto:support@fixit.com" class="hover:text-white">support@fixit.com</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="border-t border-gray-800 pt-8 text-center text-sm text-gray-400">
+            <p>&copy; 2025 Fix It. Tous droits réservés.</p>
+        </div>
+    </div>
+</footer>
+
+<script>
+    lucide.createIcons();
+
+    /* ── Dropdown utilisateur ── */
+    function toggleUserMenu() {
+        document.getElementById('userMenu').classList.toggle('open');
+    }
+    // Fermer en cliquant ailleurs
+    document.addEventListener('click', function(e) {
+        const btn  = document.getElementById('userBtn');
+        const menu = document.getElementById('userMenu');
+        if (menu && btn && !btn.contains(e.target) && !menu.contains(e.target)) {
+            menu.classList.remove('open');
+        }
+    });
+
+    /* ── Menu mobile ── */
+    function toggleMobileMenu() {
+        document.getElementById('mobileMenu').classList.toggle('open');
+    }
+</script>
+
+{% block extra_js %}{% endblock %}
+</body>
+</html>

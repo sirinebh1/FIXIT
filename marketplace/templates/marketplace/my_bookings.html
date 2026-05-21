@@ -1,0 +1,57 @@
+{% extends "marketplace/base.html" %}
+{% block title %}Mes réservations - Fix It{% endblock %}
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-8">
+  <h1 class="text-2xl font-bold text-gray-900 mb-6">Mes réservations</h1>
+  {% if bookings %}
+  <div class="space-y-4">
+    {% for booking in bookings %}
+    <div class="bg-white rounded-2xl border border-gray-200 p-5 flex flex-col sm:flex-row sm:items-center gap-4">
+      <div class="flex-shrink-0">
+        {% if booking.professional.profile_image %}
+          <img src="{{ booking.professional.profile_image.url }}" class="w-14 h-14 rounded-full object-cover border-2 border-blue-100">
+        {% else %}
+          <div class="w-14 h-14 rounded-full bg-blue-100 flex items-center justify-center text-2xl">👤</div>
+        {% endif %}
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h3 class="font-semibold text-gray-900">{{ booking.professional.name }}</h3>
+            <p class="text-sm text-gray-500">{{ booking.professional.profession }}</p>
+          </div>
+          <span class="flex-shrink-0 px-2.5 py-1 rounded-full text-xs font-medium
+            {% if booking.status == 'confirmed' %}bg-green-100 text-green-700
+            {% elif booking.status == 'pending' %}bg-yellow-100 text-yellow-700
+            {% elif booking.status == 'cancelled' %}bg-red-100 text-red-700
+            {% else %}bg-gray-100 text-gray-600{% endif %}">
+            {{ booking.get_status_display }}
+          </span>
+        </div>
+        <div class="flex flex-wrap gap-3 mt-2 text-xs text-gray-500">
+          <span>📅 {{ booking.date|date:"d/m/Y" }}</span>
+          <span>⏰ {{ booking.time|time:"H:i" }}</span>
+          {% if booking.service %}<span>🔧 {{ booking.service.name }}</span><span class="font-semibold text-blue-600">{{ booking.service.price }}DT</span>{% endif %}
+        </div>
+      </div>
+      <div class="flex gap-2 flex-shrink-0">
+        <a href="{% url 'chat' booking.professional.user.id %}"
+           class="px-3 py-1.5 text-xs border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50">💬 Message</a>
+        <a href="{% url 'professional_detail' booking.professional.id %}"
+           class="px-3 py-1.5 text-xs border border-gray-200 text-gray-600 rounded-lg hover:bg-gray-50">Profil</a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bg-white rounded-2xl border border-gray-200 p-12 text-center">
+    <div class="text-5xl mb-4">📅</div>
+    <h2 class="text-lg font-semibold text-gray-900 mb-2">Aucune réservation</h2>
+    <p class="text-gray-500 text-sm mb-6">Vous n'avez pas encore effectué de réservation.</p>
+    <a href="{% url 'professionals_list' %}" class="px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-medium inline-block">
+      Trouver un professionnel
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

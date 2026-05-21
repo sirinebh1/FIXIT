@@ -1,0 +1,58 @@
+{% extends "marketplace/base.html" %}
+{% block title %}Notifications - Fix It{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 py-8">
+  <div class="flex items-center justify-between mb-6">
+    <h1 class="text-2xl font-bold text-gray-900">Notifications</h1>
+  </div>
+
+  {% if notifications %}
+  <div class="space-y-3">
+    {% for notif in notifications %}
+    <div class="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-shadow">
+      <div class="flex items-start justify-between gap-4">
+        <div class="flex-1">
+          <div class="flex items-start justify-between mb-1">
+            <h3 class="font-semibold text-gray-900">{{ notif.title }}</h3>
+            <span class="text-xs text-gray-400">{{ notif.created_at|timesince }} ago</span>
+          </div>
+          
+          <p class="text-sm text-gray-600 mb-2">{{ notif.message }}</p>
+          
+          <div class="flex items-center gap-2 text-xs">
+            {% if notif.notification_type == 'booking_accepted' %}
+              <span class="px-2 py-1 bg-green-100 text-green-700 rounded">✅ Réservation acceptée</span>
+            {% elif notif.notification_type == 'booking_rejected' %}
+              <span class="px-2 py-1 bg-red-100 text-red-700 rounded">✕ Réservation refusée</span>
+            {% elif notif.notification_type == 'booking_completed' %}
+              <span class="px-2 py-1 bg-blue-100 text-blue-700 rounded">✓ Terminée</span>
+            {% elif notif.notification_type == 'review_approved' %}
+              <span class="px-2 py-1 bg-green-100 text-green-700 rounded">✅ Avis approuvé</span>
+            {% elif notif.notification_type == 'review_rejected' %}
+              <span class="px-2 py-1 bg-red-100 text-red-700 rounded">✕ Avis rejeté</span>
+            {% endif %}
+          </div>
+        </div>
+        
+        {% if notif.booking %}
+        <a href="{% url 'my_bookings' %}" class="px-3 py-1 text-xs border border-gray-200 text-gray-600 rounded hover:bg-gray-50 flex-shrink-0">
+          Voir →
+        </a>
+        {% elif notif.review %}
+        <a href="{% url 'professional_detail' notif.review.professional.id %}" class="px-3 py-1 text-xs border border-gray-200 text-gray-600 rounded hover:bg-gray-50 flex-shrink-0">
+          Voir →
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="bg-white rounded-xl border border-gray-200 p-12 text-center">
+    <div class="text-5xl mb-4">🔔</div>
+    <p class="text-gray-500 text-lg">Aucune notification</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

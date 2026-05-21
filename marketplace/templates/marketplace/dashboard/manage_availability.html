@@ -1,0 +1,101 @@
+{% extends "marketplace/base.html" %}
+{% block title %}Mes disponibilités - Fix It{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dash-sidebar-link { border-radius:.5rem; transition:background .1s; display:flex; align-items:center; gap:.75rem; padding:.625rem .75rem; font-size:.875rem; font-weight:500; color:#374151; }
+  .dash-sidebar-link:hover { background:#EFF6FF; color:#2563EB; }
+  .dash-sidebar-link.active { background:#EFF6FF; color:#2563EB; font-weight:600; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-gray-50">
+
+  <!-- Sidebar -->
+  <aside class="hidden lg:flex flex-col w-60 bg-white border-r border-gray-200 fixed left-0 top-16 h-[calc(100vh-4rem)] z-30">
+    <div class="p-5 border-b border-gray-100">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Espace Artisan</p>
+      <p class="font-semibold text-gray-800 truncate">{{ professional.name }}</p>
+      <p class="text-xs text-gray-500 truncate">{{ professional.profession }}</p>
+    </div>
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <a href="{% url 'professional_dashboard' %}" class="dash-sidebar-link">🏠 <span>Dashboard</span></a>
+      <a href="{% url 'professional_bookings' %}" class="dash-sidebar-link">📅 <span>Réservations</span></a>
+      <a href="{% url 'conversations' %}" class="dash-sidebar-link">💬 <span>Messages</span></a>
+      <a href="{% url 'manage_availability' %}" class="dash-sidebar-link active">🕐 <span>Disponibilités</span></a>
+      <a href="{% url 'manage_services' %}" class="dash-sidebar-link">🔧 <span>Mes services</span></a>
+      <a href="{% url 'professional_subscription' %}" class="dash-sidebar-link">💳 <span>Abonnement</span></a>
+      <a href="{% url 'professional_detail' professional.id %}" class="dash-sidebar-link">👁 <span>Mon profil public</span></a>
+    </nav>
+  </aside>
+
+  <!-- Main -->
+  <main class="flex-1 lg:ml-60 p-6">
+    <div class="max-w-2xl mx-auto">
+
+      <h1 class="text-2xl font-bold text-gray-900 mb-6">Gérer mes disponibilités</h1>
+
+      <!-- Ajouter une disponibilité -->
+      <div class="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+        <h2 class="font-bold text-lg mb-4">Ajouter une disponibilité</h2>
+        <form method="POST" class="space-y-4">
+          {% csrf_token %}
+
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-2">Jour</label>
+            <select name="day" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+              <option value="">-- Choisir un jour --</option>
+              {% for value, label in days %}
+              <option value="{{ value }}">{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Heure de début</label>
+              <input type="time" name="start_time" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-2">Heure de fin</label>
+              <input type="time" name="end_time" required class="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+          </div>
+
+          <button type="submit" class="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium">
+            + Ajouter
+          </button>
+        </form>
+      </div>
+
+      <!-- Liste des disponibilités -->
+      <div class="bg-white rounded-xl border border-gray-200 p-6">
+        <h2 class="font-bold text-lg mb-4">Mes disponibilités ({{ availabilities.count }})</h2>
+
+        {% if availabilities %}
+        <div class="space-y-3">
+          {% for av in availabilities %}
+          <div class="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+            <div>
+              <p class="font-semibold text-gray-900">{{ av.get_day_of_week_display }}</p>
+              <p class="text-sm text-gray-600">{{ av.start_time|time:"H:i" }} - {{ av.end_time|time:"H:i" }}</p>
+            </div>
+            <form method="POST" action="{% url 'delete_availability' av.id %}">
+              {% csrf_token %}
+              <button type="submit" class="px-3 py-1 bg-red-100 text-red-600 rounded hover:bg-red-200 text-sm font-medium">
+                Supprimer
+              </button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-gray-500 text-center py-6">Aucune disponibilité ajoutée</p>
+        {% endif %}
+      </div>
+
+    </div>
+  </main>
+</div>
+{% endblock %}

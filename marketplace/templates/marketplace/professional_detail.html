@@ -1,0 +1,249 @@
+{% extends "marketplace/base.html" %}
+{% block title %}{{ professional.name }} - Fix It{% endblock %}
+
+{% block content %}
+<div class="bg-gray-50 min-h-screen pb-20">
+  <div class="bg-white border-b border-gray-200 mb-8">
+    <div class="max-w-4xl mx-auto px-4 py-8">
+      {% if professional.profile_image %}
+        <img src="{{ professional.profile_image.url }}" class="w-full h-64 object-cover rounded-xl mb-6">
+      {% else %}
+        <div class="w-full h-64 bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center rounded-xl mb-6">
+          <span class="text-7xl">👤</span>
+        </div>
+      {% endif %}
+
+      <div class="flex flex-col md:flex-row gap-6 items-start">
+        <div class="flex-shrink-0">
+          {% if professional.profile_image %}
+            <img src="{{ professional.profile_image.url }}" class="w-24 h-24 rounded-full object-cover border-4 border-white shadow-md -mt-16">
+          {% else %}
+            <div class="w-24 h-24 rounded-full bg-blue-200 flex items-center justify-center border-4 border-white shadow-md -mt-16 text-3xl">👤</div>
+          {% endif %}
+        </div>
+        <div class="flex-1">
+          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div>
+              <h1 class="text-3xl font-bold text-gray-900 mb-1">{{ professional.name }}</h1>
+              <p class="text-lg text-gray-500 mb-3">{{ professional.profession }}</p>
+              <div class="flex flex-wrap items-center gap-4 text-sm text-gray-600">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-yellow-400">★</span>
+                  <span class="font-bold text-gray-900">{{ professional.rating|floatformat:1 }}</span>
+                  <span class="text-gray-400">({{ professional.review_count }} avis)</span>
+                </div>
+                <span>📍 {{ professional.location }}</span>
+                {% if professional.is_available %}
+                <span class="px-2 py-0.5 bg-green-50 text-green-700 rounded-full text-xs font-medium border border-green-200">● Disponible</span>
+                {% endif %}
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 flex-shrink-0">
+              {% if user.is_authenticated %}
+                <a href="{% url 'booking' professional.id %}"
+                   class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold shadow-md shadow-blue-200">
+                  📅 Réserver
+                </a>
+                <a href="{% url 'chat' professional.user.id %}"
+                   class="inline-flex items-center justify-center gap-2 px-6 py-2.5 border-2 border-blue-600 text-blue-600 rounded-xl hover:bg-blue-50 font-semibold">
+                  💬 Message
+                </a>
+              {% else %}
+                <a href="{% url 'login' %}?next={% url 'booking' professional.id %}"
+                   class="inline-flex items-center justify-center gap-2 px-6 py-2.5 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold">
+                  📅 Réserver
+                </a>
+                <a href="{% url 'login' %}?next={% url 'chat' professional.user.id %}"
+                   class="inline-flex items-center justify-center gap-2 px-6 py-2.5 border-2 border-blue-600 text-blue-600 rounded-xl hover:bg-blue-50 font-semibold">
+                  💬 Contacter
+                </a>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="max-w-4xl mx-auto px-4 grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <!-- Main -->
+    <div class="lg:col-span-2 space-y-6">
+      <div class="bg-white rounded-2xl p-6 border border-gray-200">
+        <h2 class="text-xl font-bold mb-3">À propos</h2>
+        <p class="text-gray-700 leading-relaxed">{{ professional.bio }}</p>
+      </div>
+
+      {% if services %}
+      <div class="bg-white rounded-2xl p-6 border border-gray-200">
+        <h2 class="text-xl font-bold mb-4">Services proposés</h2>
+        <div class="space-y-3">
+          {% for service in services %}
+          <div class="border border-gray-100 rounded-xl p-4 flex justify-between items-start hover:border-blue-200 hover:bg-blue-50 transition-all group">
+            <div class="flex-1">
+              <h3 class="font-semibold text-gray-900 group-hover:text-blue-700">{{ service.name }}</h3>
+              <p class="text-sm text-gray-500 mt-0.5">{{ service.description }}</p>
+              <p class="text-xs text-blue-500 mt-1">⏱ {{ service.duration_hours }}h</p>
+            </div>
+            <div class="text-right ml-4">
+              <p class="text-2xl font-bold text-blue-600">{{ service.price }}DT</p>
+              {% if user.is_authenticated %}
+              <a href="{% url 'booking' professional.id %}?service={{ service.id }}" class="text-xs text-blue-500 hover:text-blue-700 mt-1 inline-block">Réserver →</a>
+              {% endif %}
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <div class="bg-white rounded-2xl p-6 border border-gray-200">
+        <div class="flex items-center justify-between mb-5">
+          <h2 class="text-xl font-bold">Avis clients</h2>
+          <span class="text-sm text-gray-400">{{ professional.review_count }} avis</span>
+        </div>
+        <div class="flex items-center gap-4 mb-6 p-4 bg-gray-50 rounded-xl">
+          <div class="text-center">
+            <p class="text-5xl font-bold text-gray-900">{{ professional.rating|floatformat:1 }}</p>
+            <div class="flex gap-0.5 justify-center mt-1">
+              {% for i in "12345" %}
+                <span class="{% if forloop.counter <= professional.rating %}text-yellow-400{% else %}text-gray-300{% endif %}">★</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+        {% if reviews %}
+        <div class="space-y-4">
+          {% for review in reviews %}
+          <div class="border-b border-gray-100 pb-4 last:border-b-0">
+            <div class="flex gap-3">
+              <div class="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center flex-shrink-0">👤</div>
+              <div class="flex-1">
+                <div class="flex items-center justify-between">
+                  <p class="font-semibold text-sm">{{ review.client.get_full_name }}</p>
+                  <span class="text-xs text-gray-400">{{ review.created_at|date:"d M Y" }}</span>
+                </div>
+                <div class="flex gap-0.5 my-1">
+                  {% for i in "12345" %}
+                    <span class="text-xs {% if forloop.counter <= review.rating %}text-yellow-400{% else %}text-gray-300{% endif %}">★</span>
+                  {% endfor %}
+                </div>
+                <p class="text-sm text-gray-700">{{ review.comment }}</p>
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+          <p class="text-gray-400 text-sm text-center py-4">Aucun avis pour le moment.</p>
+        {% endif %}
+
+        <!-- Leave a review -->
+        {% if user.is_authenticated and can_review is not None %}
+          {% if user_review %}
+          <div class="mt-6 p-4 bg-blue-50 border border-blue-100 rounded-xl">
+            <p class="text-sm font-semibold text-blue-800 mb-1">✅ Votre avis a été soumis</p>
+            <div class="flex gap-0.5 my-1">
+              {% for i in "12345" %}
+                <span class="text-sm {% if forloop.counter <= user_review.rating %}text-yellow-400{% else %}text-gray-300{% endif %}">★</span>
+              {% endfor %}
+            </div>
+            <p class="text-sm text-gray-700">{{ user_review.comment }}</p>
+            {% if user_review.is_approved is None %}
+              <p class="text-xs text-gray-500 mt-1">En attente de modération.</p>
+            {% endif %}
+          </div>
+          {% elif can_review %}
+          <div class="mt-6 border-t border-gray-100 pt-6">
+            <h3 class="font-bold text-gray-900 mb-4">Laisser un avis</h3>
+            <form method="POST" action="{% url 'create_review' professional.id %}" id="reviewForm">
+              {% csrf_token %}
+              <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Note</label>
+                <div class="flex gap-2" id="starRating">
+                  {% for i in "12345" %}
+                  <button type="button" data-value="{{ forloop.counter }}"
+                    class="star-btn text-3xl text-gray-300 hover:text-yellow-400 transition-colors">★</button>
+                  {% endfor %}
+                </div>
+                <input type="hidden" name="rating" id="ratingInput" required>
+              </div>
+              <div class="mb-4">
+                <label class="block text-sm font-medium text-gray-700 mb-2">Commentaire</label>
+                <textarea name="comment" required rows="3"
+                  class="w-full px-4 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm resize-none"
+                  placeholder="Partagez votre expérience avec ce professionnel..."></textarea>
+              </div>
+              <button type="submit"
+                class="w-full py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors">
+                Envoyer mon avis
+              </button>
+            </form>
+            <script>
+              document.querySelectorAll('.star-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                  const val = parseInt(this.dataset.value);
+                  document.getElementById('ratingInput').value = val;
+                  document.querySelectorAll('.star-btn').forEach((b, i) => {
+                    b.classList.toggle('text-yellow-400', i < val);
+                    b.classList.toggle('text-gray-300', i >= val);
+                  });
+                });
+              });
+            </script>
+          </div>
+          {% else %}
+          <div class="mt-6 p-4 bg-gray-50 border border-gray-100 rounded-xl text-center">
+            <p class="text-sm text-gray-500">
+              Vous devez avoir une réservation <strong>confirmée ou terminée</strong> avec ce professionnel pour laisser un avis.
+            </p>
+          </div>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Sidebar -->
+    <div class="space-y-4 lg:sticky lg:top-24 lg:self-start">
+      <div class="bg-white rounded-2xl p-5 border border-gray-200">
+        <h3 class="font-bold text-gray-900 mb-4">Contacter {{ professional.name }}</h3>
+        {% if user.is_authenticated %}
+          <a href="{% url 'booking' professional.id %}"
+             class="w-full flex items-center justify-center gap-2 py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold mb-3 block text-center">
+            📅 Réserver maintenant
+          </a>
+          <a href="{% url 'chat' professional.user.id %}"
+             class="w-full flex items-center justify-center gap-2 py-3 border-2 border-blue-600 text-blue-600 rounded-xl hover:bg-blue-50 font-semibold block text-center">
+            💬 Envoyer un message
+          </a>
+          {% if professional.phone %}
+          <a href="tel:{{ professional.phone }}"
+             class="w-full flex items-center justify-center gap-2 py-3 border border-gray-200 text-gray-700 rounded-xl hover:bg-gray-50 text-sm mt-3 block text-center">
+            📞 {{ professional.phone }}
+          </a>
+          {% endif %}
+        {% else %}
+          <a href="{% url 'login' %}?next={{ request.path }}"
+             class="w-full flex items-center justify-center py-3 bg-blue-600 text-white rounded-xl hover:bg-blue-700 font-semibold block text-center">
+            Connexion pour contacter
+          </a>
+        {% endif %}
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 border border-gray-200">
+        <h3 class="font-bold text-gray-900 mb-3 text-sm">Informations</h3>
+        <ul class="space-y-2.5 text-sm text-gray-600">
+          <li class="flex items-center gap-2"><span class="text-blue-400">📍</span> {{ professional.location }}</li>
+          <li class="flex items-center gap-2"><span class="text-blue-400">⭐</span> {{ professional.rating|floatformat:1 }} / 5</li>
+          {% if services %}<li class="flex items-center gap-2"><span class="text-blue-400">🔧</span> {{ services|length }} service(s)</li>{% endif %}
+          <li class="flex items-center gap-2"><span class="text-blue-400">✅</span> Professionnel vérifié</li>
+        </ul>
+      </div>
+
+      <div class="bg-blue-50 rounded-2xl p-4 border border-blue-100">
+        <p class="text-sm text-blue-800 font-medium">📅 Répond sous 24h</p>
+        <p class="text-xs text-blue-600 mt-1">Réservation en ligne 24h/24</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

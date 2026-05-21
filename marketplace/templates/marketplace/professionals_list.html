@@ -1,0 +1,131 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Professionnels - Fix It{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-gray-50">
+    <!-- Search Bar -->
+    <div class="bg-white border-b border-gray-200 py-6 sticky top-16 z-40 w-full">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <form method="GET" class="flex flex-col md:flex-row gap-4">
+                <div class="flex-1 relative">
+                    <input
+                        type="text"
+                        name="search"
+                        value="{{ search_query }}"
+                        placeholder="Rechercher un service..."
+                        class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
+                <div class="flex-1 relative">
+                    <input
+                        type="text"
+                        name="location"
+                        value="{{ selected_location }}"
+                        placeholder="Localisation"
+                        class="w-full px-4 py-3 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                </div>
+                <button type="submit"
+                        class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    Rechercher
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Results Header -->
+        <div class="mb-6 flex items-center justify-between flex-col md:flex-row gap-4">
+            <p class="text-gray-600">
+                Affichage de <strong>{{ professionals|length }}</strong> sur <strong>{{ total_count }}</strong> professionnel(s)
+            </p>
+        </div>
+
+        <!-- Grid of Professionals -->
+        {% if professionals %}
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+            {% for professional in professionals %}
+            <div class="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
+                {% if professional.profile_image %}
+                    <img src="{{ professional.profile_image.url }}" alt="{{ professional.name }}"
+                         class="w-full h-48 object-cover">
+                {% else %}
+                    <div class="w-full h-48 bg-gray-200 flex items-center justify-center">
+                        <i data-lucide="user" class="w-16 h-16 text-gray-400"></i>
+                    </div>
+                {% endif %}
+                
+                <div class="p-5">
+                    <h3 class="font-semibold mb-1">{{ professional.name }}</h3>
+                    <p class="text-sm text-gray-600 mb-3">{{ professional.profession }}</p>
+                    
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex gap-1">
+                            <span class="text-sm font-bold text-yellow-500">★ {{ professional.rating|floatformat:1 }}</span>
+                        </div>
+                        <span class="text-sm text-gray-500">({{ professional.review_count }})</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-2 text-sm text-gray-500 mb-4">
+                        <span>📍 {{ professional.location }}</span>
+                    </div>
+                    
+                    <a href="{% url 'professional_detail' professional.id %}"
+                       class="w-full px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors text-center block font-medium">
+                        Voir le profil
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+        <div class="mt-8 flex justify-center gap-2">
+            {% if page_obj.has_previous %}
+                <a href="?page=1"
+                   class="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                    Première
+                </a>
+                <a href="?page={{ page_obj.previous_page_number }}"
+                   class="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                    Précédente
+                </a>
+            {% endif %}
+
+            {% for num in page_obj.paginator.page_range %}
+                {% if page_obj.number == num %}
+                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg">{{ num }}</button>
+                {% else %}
+                    <a href="?page={{ num }}"
+                       class="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                        {{ num }}
+                    </a>
+                {% endif %}
+            {% endfor %}
+
+            {% if page_obj.has_next %}
+                <a href="?page={{ page_obj.next_page_number }}"
+                   class="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                    Suivante
+                </a>
+                <a href="?page={{ page_obj.paginator.num_pages }}"
+                   class="px-4 py-2 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors">
+                    Dernière
+                </a>
+            {% endif %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="text-center py-12">
+            <p class="text-gray-500 mb-4">Aucun professionnel trouvé</p>
+            <a href="{% url 'professionals_list' %}" class="text-blue-600 hover:text-blue-700">
+                Réinitialiser les filtres
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

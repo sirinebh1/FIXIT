@@ -1,0 +1,255 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Accueil - Fix It{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-gray-50">
+    <!-- Sidebar -->
+    <aside class="hidden lg:block w-64 bg-white border-r border-gray-200 fixed left-0 top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+        <div class="p-6 pb-24">
+            <div class="mb-6">
+                <h2 class="text-blue-600 font-bold text-xl mb-1">Fix It</h2>
+                <p class="text-sm text-gray-600">Trouver le bon professionnel pour vos projets</p>
+            </div>
+
+            <div class="mb-6 pb-6 border-b border-gray-200">
+                <h4 class="font-semibold mb-2 text-gray-900">À propos</h4>
+                <p class="text-xs text-gray-600 leading-relaxed">
+                    Fix It est une plateforme qui met en relation des clients avec des professionnels qualifiés et de confiance pour tous types de travaux.
+                </p>
+            </div>
+
+            <div class="mb-6">
+                <h4 class="font-semibold mb-3 text-gray-900">Fonctionnalités</h4>
+                <ul class="space-y-2">
+                    <li class="flex items-start gap-2 text-xs text-gray-600">
+                        <span class="text-blue-600 mt-1">🔍</span>
+                        <span>Trouver des professionnels qualifiés</span>
+                    </li>
+                    <li class="flex items-start gap-2 text-xs text-gray-600">
+                        <span class="text-blue-600 mt-1">⭐</span>
+                        <span>Comparer les services</span>
+                    </li>
+                    <li class="flex items-start gap-2 text-xs text-gray-600">
+                        <span class="text-blue-600 mt-1">👥</span>
+                        <span>Contacter facilement</span>
+                    </li>
+                    <li class="flex items-start gap-2 text-xs text-gray-600">
+                        <span class="text-blue-600 mt-1">📅</span>
+                        <span>Réserver et gérer vos demandes</span>
+                    </li>
+                    <li class="flex items-start gap-2 text-xs text-gray-600">
+                        <span class="text-blue-600 mt-1">🔒</span>
+                        <span>Paiement sécurisé</span>
+                    </li>
+                </ul>
+            </div>
+
+            <div>
+                <h3 class="font-semibold mb-3 text-gray-900">Catégories</h3>
+                <nav class="space-y-1">
+                    {% for category in categories %}
+                    <a href="{% url 'professionals_list' %}?category={{ category.id }}"
+                       class="w-full flex items-center justify-between px-4 py-2.5 rounded-lg hover:bg-gray-50 transition-colors text-left group">
+                        <span class="text-sm text-gray-700 group-hover:text-blue-600">{{ category.name }}</span>
+                    </a>
+                    {% endfor %}
+                </nav>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 lg:ml-64 pb-20">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-6">
+            <!-- Hero Section avec Image -->
+            <section class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl p-8 md:p-12 text-white relative overflow-hidden mb-8">
+                <div class="flex items-center justify-between gap-8 flex-col md:flex-row">
+                    <div class="flex-1">
+                        <h1 class="text-4xl md:text-5xl font-bold mb-4 leading-tight">
+                            Trouvez le bon professionnel pour <span class="text-blue-200">tous vos projets</span>
+                        </h1>
+                        <p class="text-blue-100 mb-8 text-lg">
+                            Des artisans et professionnels qualifiés, près de chez vous, prêts à vous aider.
+                        </p>
+                        
+                        <!-- Search Form -->
+                        <form method="GET" action="{% url 'professionals_list' %}" class="flex flex-col gap-3">
+                            <div class="flex flex-col md:flex-row gap-3">
+                                <input
+                                    type="text"
+                                    name="search"
+                                    placeholder="Que recherchez-vous ?"
+                                    class="flex-1 px-4 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm md:text-base"
+                                />
+                                <input
+                                    type="text"
+                                    name="location"
+                                    placeholder="Votre localisation"
+                                    class="flex-1 px-4 py-3 rounded-lg text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-300 text-sm md:text-base"
+                                />
+                                <button
+                                    type="submit"
+                                    class="px-6 py-3 bg-white text-blue-600 rounded-lg hover:bg-gray-100 transition-colors font-medium whitespace-nowrap">
+                                    Rechercher
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                    
+                    <!-- Hero Image -->
+                    <div class="hidden md:block flex-1">
+                        <img src="https://images.unsplash.com/photo-1552664730-d307ca884978?w=500&h=500&fit=crop" 
+                             alt="Professionnel" 
+                             class="rounded-2xl shadow-lg w-full h-auto object-cover">
+                    </div>
+                </div>
+            </section>
+
+            <!-- Categories Section (Mobile only) -->
+            <section class="mb-8 lg:hidden">
+                <h2 class="text-2xl font-bold mb-4">Catégories populaires</h2>
+                <div class="grid grid-cols-4 md:grid-cols-8 gap-3">
+                    {% for category in categories %}
+                    <a href="{% url 'professionals_list' %}?category={{ category.id }}"
+                       class="flex flex-col items-center gap-2 p-3 bg-white rounded-xl hover:shadow-md transition-all">
+                        <div class="text-3xl">
+                            {% if "menuisier" in category.name|lower %}🔨
+                            {% elif "plombier" in category.name|lower %}🔧
+                            {% elif "électricien" in category.name|lower %}⚡
+                            {% elif "peintre" in category.name|lower %}🎨
+                            {% elif "maçon" in category.name|lower %}🏗️
+                            {% elif "jardinier" in category.name|lower %}🌿
+                            {% elif "coiffeur" in category.name|lower %}✂️
+                            {% elif "déménageur" in category.name|lower %}📦
+                            {% else %}🔧
+                            {% endif %}
+                        </div>
+                        <span class="text-xs text-center text-gray-700 font-medium">{{ category.name }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Recommended Professionals -->
+            <section class="mb-8">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-2xl md:text-3xl font-bold">Professionnels recommandés</h2>
+                    <a href="{% url 'professionals_list' %}"
+                       class="text-sm text-blue-600 hover:text-blue-700 font-medium">
+                        Voir tous →
+                    </a>
+                </div>
+
+                {% if professionals %}
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    {% for professional in professionals %}
+                    <div class="bg-white rounded-xl overflow-hidden hover:shadow-xl transition-shadow border border-gray-200">
+                        <!-- Image -->
+                        {% if professional.profile_image %}
+                            <img src="{{ professional.profile_image.url }}" alt="{{ professional.name }}"
+                                 class="w-full h-48 object-cover">
+                        {% else %}
+                            <div class="w-full h-48 bg-gradient-to-br from-blue-200 to-blue-100 flex items-center justify-center">
+                                <span class="text-6xl">👤</span>
+                            </div>
+                        {% endif %}
+                        
+                        <!-- Content -->
+                        <div class="p-4">
+                            <h3 class="font-bold text-gray-900 text-lg mb-1">{{ professional.name }}</h3>
+                            <p class="text-sm text-gray-600 mb-3">{{ professional.profession }}</p>
+                            
+                            <!-- Rating -->
+                            <div class="flex items-center gap-2 mb-3">
+                                <div class="flex gap-0.5">
+                                    {% for i in "12345" %}
+                                        {% if forloop.counter <= professional.rating %}
+                                            <span class="text-yellow-400">★</span>
+                                        {% else %}
+                                            <span class="text-gray-300">★</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                <span class="text-xs text-gray-600">{{ professional.rating|floatformat:1 }} ({{ professional.review_count }} avis)</span>
+                            </div>
+                            
+                            <!-- Location -->
+                            <div class="flex items-center gap-1 text-xs text-gray-600 mb-4">
+                                <span>📍</span>
+                                <span>{{ professional.location }}</span>
+                            </div>
+                            
+                            <!-- Button -->
+                            <a href="{% url 'professional_detail' professional.id %}"
+                               class="w-full px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors text-center block font-medium">
+                                Voir le profil
+                            </a>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="bg-white rounded-xl p-12 text-center border border-gray-200">
+                    <p class="text-gray-500 text-lg mb-4">Aucun professionnel pour le moment.</p>
+                    <p class="text-gray-400 text-sm">Les professionnels seront ajoutés prochainement.</p>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- CTA Section -->
+            <section class="bg-gradient-to-r from-blue-600 to-blue-700 rounded-2xl p-8 md:p-12 text-white mb-8">
+                <div class="flex flex-col md:flex-row items-center justify-between gap-8">
+                    <div>
+                        <h2 class="text-2xl md:text-3xl font-bold mb-2">Vous êtes un artisan ?</h2>
+                        <p class="text-blue-100">Rejoignez notre plateforme et développez votre activité</p>
+                    </div>
+                    <a href="{% url 'register' %}"
+                       class="px-8 py-3 bg-white text-blue-600 rounded-lg hover:bg-gray-100 transition-colors font-medium whitespace-nowrap">
+                        S'inscrire maintenant
+                    </a>
+                </div>
+            </section>
+        
+
+            <!-- COMMENT ÇA MARCHE - À LA FIN -->
+            <section class="mb-8">
+                <h2 class="text-3xl font-bold text-center mb-12">Comment ça marche</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <!-- Étape 1 -->
+                    <div class="bg-white rounded-xl p-6 text-center hover:shadow-lg transition-shadow border border-gray-200">
+                        <div class="text-5xl mb-4">✓</div>
+                        <h3 class="font-bold text-gray-900 mb-2">Professionnels vérifiés</h3>
+                        <p class="text-sm text-gray-600">Des experts de confiance</p>
+                    </div>
+                    
+                    <!-- Étape 2 -->
+                    <div class="bg-white rounded-xl p-6 text-center hover:shadow-lg transition-shadow border border-gray-200">
+                        <div class="text-5xl mb-4">⭐</div>
+                        <h3 class="font-bold text-gray-900 mb-2">Avis clients authentiques</h3>
+                        <p class="text-sm text-gray-600">Notez et comparez</p>
+                    </div>
+                    
+                    <!-- Étape 3 -->
+                    <div class="bg-white rounded-xl p-6 text-center hover:shadow-lg transition-shadow border border-gray-200">
+                        <div class="text-5xl mb-4">💰</div>
+                        <h3 class="font-bold text-gray-900 mb-2">Devis gratuit</h3>
+                        <p class="text-sm text-gray-600">Demandez, comparez, choisissez</p>
+                    </div>
+                    
+                    <!-- Étape 4 -->
+                    <div class="bg-white rounded-xl p-6 text-center hover:shadow-lg transition-shadow border border-gray-200">
+                        <div class="text-5xl mb-4">🔒</div>
+                        <h3 class="font-bold text-gray-900 mb-2">Paiement sécurisé</h3>
+                        <p class="text-sm text-gray-600">Transactions protégées</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+</div>
+
+        </div>
+    </main>
+</div>
+{% endblock %}

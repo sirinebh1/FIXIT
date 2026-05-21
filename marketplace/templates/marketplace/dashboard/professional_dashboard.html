@@ -1,0 +1,200 @@
+{% extends "marketplace/base.html" %}
+
+{% block title %}Mon Dashboard - Fix It{% endblock %}
+
+{% block extra_css %}
+<style>
+  .dash-sidebar-link { border-radius:.5rem; transition:background .1s; display:flex; align-items:center; gap:.75rem; padding:.625rem .75rem; font-size:.875rem; font-weight:500; color:#374151; }
+  .dash-sidebar-link:hover { background:#EFF6FF; color:#2563EB; }
+  .dash-sidebar-link.active { background:#EFF6FF; color:#2563EB; font-weight:600; }
+  .stat-card { transition:transform .15s,box-shadow .15s; }
+  .stat-card:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,0,0,.07); }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="flex min-h-screen bg-gray-50">
+
+  <!-- ── Sidebar ── -->
+  <aside class="hidden lg:flex flex-col w-60 bg-white border-r border-gray-200 fixed left-0 top-16 h-[calc(100vh-4rem)] z-30">
+    <div class="p-5 border-b border-gray-100">
+      <p class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1">Espace Artisant</p>
+      <p class="font-semibold text-gray-800 truncate">{{ professional.name }}</p>
+      <p class="text-xs text-gray-500 truncate">{{ professional.profession }}</p>
+    </div>
+    <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+      <a href="{% url 'professional_dashboard' %}" class="dash-sidebar-link active">🏠 <span>Dashboard</span></a>
+      <a href="{% url 'professional_bookings' %}" class="dash-sidebar-link">
+        📅 <span>Réservations</span>
+        {% if stats.pending_bookings %}<span class="ml-auto text-xs bg-yellow-100 text-yellow-700 font-bold px-2 py-0.5 rounded-full">{{ stats.pending_bookings }}</span>{% endif %}
+      </a>
+      <a href="{% url 'conversations' %}" class="dash-sidebar-link">
+        💬 <span>Messages</span>
+        {% if stats.unread_messages %}<span class="ml-auto text-xs bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded-full">{{ stats.unread_messages }}</span>{% endif %}
+      </a>
+      <a href="{% url 'manage_availability' %}" class="dash-sidebar-link">🕐 <span>Disponibilités</span></a>
+      <a href="{% url 'manage_services' %}" class="dash-sidebar-link">🔧 <span>Mes services</span></a>
+      <a href="{% url 'professional_subscription' %}" class="dash-sidebar-link">💳 <span>Abonnement</span></a>
+      <a href="{% url 'edit_profile' %}" class="dash-sidebar-link">✏️ <span>Mon profil</span></a>
+      <a href="{% url 'professional_detail' professional.id %}" class="dash-sidebar-link">👁 <span>Profil public</span></a>
+    </nav>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="flex-1 lg:ml-60 p-6">
+    <div class="max-w-5xl mx-auto">
+
+      <!-- Header -->
+      <div class="mb-8">
+        <h1 class="text-2xl font-bold text-gray-900">Tableau de bord</h1>
+        <p class="text-gray-500 mt-1">Bienvenue, {{ professional.name }} 👋</p>
+        {% if professional.is_pending_approval %}
+        <div class="mt-3 flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-800 text-sm px-4 py-3 rounded-lg">
+          ⏳ <span>Votre compte est en attente de validation par l'admin. Vous serez visible sur la plateforme après approbation.</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div class="stat-card bg-white rounded-xl border border-gray-200 p-5">
+          <p class="text-xs text-gray-500 mb-1">En attente</p>
+          <p class="text-3xl font-bold text-yellow-500">{{ stats.pending_bookings }}</p>
+        </div>
+        <div class="stat-card bg-white rounded-xl border border-gray-200 p-5">
+          <p class="text-xs text-gray-500 mb-1">Confirmées</p>
+          <p class="text-3xl font-bold text-green-600">{{ stats.confirmed_bookings }}</p>
+        </div>
+        <div class="stat-card bg-white rounded-xl border border-gray-200 p-5">
+          <p class="text-xs text-gray-500 mb-1">Messages non lus</p>
+          <p class="text-3xl font-bold text-blue-600">{{ stats.unread_messages }}</p>
+        </div>
+        <div class="stat-card bg-white rounded-xl border border-gray-200 p-5">
+          <p class="text-xs text-gray-500 mb-1">Note moyenne</p>
+          <p class="text-3xl font-bold text-orange-500">⭐ {{ stats.rating }}</p>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- Réservations en attente -->
+        <div class="lg:col-span-2 bg-white rounded-xl border border-gray-200 p-6">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-bold text-gray-900 text-lg">Réservations en attente</h2>
+            <a href="{% url 'professional_bookings' %}" class="text-xs text-blue-600 hover:underline">Voir toutes →</a>
+          </div>
+          {% if pending_bookings %}
+          <div class="space-y-3">
+            {% for booking in pending_bookings %}
+            <div class="border border-yellow-100 bg-yellow-50 rounded-xl p-4">
+              <div class="flex items-start justify-between mb-2">
+                <div>
+                  <p class="font-semibold text-gray-900">{{ booking.client.get_full_name }}</p>
+                  <p class="text-sm text-gray-600">{{ booking.title }}</p>
+                  <p class="text-xs text-gray-400 mt-1">📅 {{ booking.scheduled_date|date:"d/m/Y" }} à {{ booking.scheduled_date|time:"H:i" }}</p>
+                  {% if booking.total_price %}<p class="text-xs text-blue-600 font-semibold mt-1">💰 {{ booking.total_price }}DT</p>{% endif %}
+                </div>
+              </div>
+              <div class="flex gap-2 mt-3">
+                <form method="POST" action="{% url 'approve_booking' booking.id %}">
+                  {% csrf_token %}<input type="hidden" name="action" value="confirm">
+                  <button class="px-3 py-1.5 bg-green-600 text-white text-xs rounded-lg hover:bg-green-700 font-medium">✓ Confirmer</button>
+                </form>
+                <form method="POST" action="{% url 'approve_booking' booking.id %}">
+                  {% csrf_token %}<input type="hidden" name="action" value="reject">
+                  <button class="px-3 py-1.5 bg-red-100 text-red-700 text-xs rounded-lg hover:bg-red-200 font-medium">✕ Rejeter</button>
+                </form>
+                <a href="{% url 'chat' booking.client.id %}" class="px-3 py-1.5 border border-gray-200 text-gray-600 text-xs rounded-lg hover:bg-gray-50">💬 Message</a>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+          {% else %}
+          <div class="text-center py-10 text-gray-400">
+            <p class="text-3xl mb-2">📅</p>
+            <p class="text-sm">Aucune réservation en attente</p>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Sidebar widgets -->
+        <div class="space-y-4">
+
+          <!-- Abonnement -->
+          <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-bold text-gray-900 mb-3">💳 Abonnement</h3>
+            {% if subscription %}
+              <p class="text-sm font-semibold text-gray-800">{{ subscription.get_plan_display }}</p>
+              <p class="text-xs text-gray-400 mt-1">Renouvellement : {{ subscription.renewal_date|date:"d/m/Y" }}</p>
+              <span class="inline-block mt-2 px-2 py-0.5 text-xs rounded-full font-medium
+                {% if subscription.payment_status == 'paid' %}bg-green-100 text-green-700
+                {% elif subscription.payment_status == 'pending' %}bg-yellow-100 text-yellow-700
+                {% else %}bg-red-100 text-red-700{% endif %}">
+                {{ subscription.get_payment_status_display }}
+              </span>
+            {% else %}
+              <p class="text-sm text-gray-500 mb-3">Aucun abonnement actif</p>
+            {% endif %}
+            <a href="{% url 'professional_subscription' %}" class="mt-3 w-full block text-center px-3 py-2 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700 font-medium">Gérer l'abonnement</a>
+          </div>
+
+          <!-- Disponibilités -->
+          <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-bold text-gray-900 mb-3">🕐 Disponibilités</h3>
+            {% if availabilities %}
+              {% for av in availabilities|slice:":3" %}
+              <div class="text-xs text-gray-600 mb-1">{{ av.get_day_of_week_display }} · {{ av.start_time|time:"H:i" }}–{{ av.end_time|time:"H:i" }}</div>
+              {% endfor %}
+              {% if availabilities.count > 3 %}<p class="text-xs text-gray-400">+{{ availabilities.count|add:"-3" }} autre(s)</p>{% endif %}
+            {% else %}
+              <p class="text-sm text-gray-500 mb-3">Aucun créneau ajouté</p>
+            {% endif %}
+            <a href="{% url 'manage_availability' %}" class="mt-3 w-full block text-center px-3 py-2 bg-gray-100 text-gray-700 text-xs rounded-lg hover:bg-gray-200 font-medium">Gérer</a>
+          </div>
+
+          <!-- Mes services -->
+          <div class="bg-white rounded-xl border border-gray-200 p-5">
+            <h3 class="font-bold text-gray-900 mb-3">🔧 Mes services</h3>
+            {% with services=professional.services.all %}
+              {% if services %}
+                {% for s in services|slice:":3" %}
+                <div class="text-xs text-gray-600 mb-1 flex justify-between"><span>{{ s.name }}</span><span class="font-semibold text-blue-600">{{ s.price }}DT</span></div>
+                {% endfor %}
+              {% else %}
+                <p class="text-sm text-gray-500 mb-3">Aucun service ajouté</p>
+              {% endif %}
+            {% endwith %}
+            <a href="{% url 'manage_services' %}" class="mt-3 w-full block text-center px-3 py-2 bg-gray-100 text-gray-700 text-xs rounded-lg hover:bg-gray-200 font-medium">Gérer les services</a>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Réservations confirmées -->
+      {% if confirmed_bookings %}
+      <div class="mt-6 bg-white rounded-xl border border-gray-200 p-6">
+        <h2 class="font-bold text-gray-900 text-lg mb-4">Réservations confirmées</h2>
+        <div class="space-y-2">
+          {% for booking in confirmed_bookings %}
+          <div class="flex items-center justify-between p-3 border border-gray-100 rounded-lg">
+            <div>
+              <p class="font-semibold text-sm text-gray-900">{{ booking.client.get_full_name }}</p>
+              <p class="text-xs text-gray-500">📅 {{ booking.scheduled_date|date:"d/m/Y H:i" }} {% if booking.service %}· 🔧 {{ booking.service.name }}{% endif %}</p>
+            </div>
+            <div class="flex gap-2">
+              <form method="POST" action="{% url 'approve_booking' booking.id %}">
+                {% csrf_token %}<input type="hidden" name="action" value="complete">
+                <button class="px-3 py-1.5 bg-blue-600 text-white text-xs rounded-lg hover:bg-blue-700">✓ Terminée</button>
+              </form>
+              <a href="{% url 'chat' booking.client.id %}" class="px-3 py-1.5 border border-gray-200 text-gray-600 text-xs rounded-lg hover:bg-gray-50">💬</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    
+    </div>
+  </main>
+</div>
+{% endblock %}
